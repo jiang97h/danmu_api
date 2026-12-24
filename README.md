@@ -210,21 +210,21 @@ LogVar 弹幕 API 服务器
    > 红果选集一致性只检查本地链接及源生成的集标题，不为校验刷新上游分集列表。分段缓存可保存已确认的 `hongguoEpisodeBinding`（剧集、视频 ID、集号），缓存命中和刷新沿用该身份，不受随后上游集号变化影响；本地明确错集仍拒绝，旧缓存缺少依据时仅告警并沿用已有 vid，不清空历史缓存。分段原有过期、范围及空弹幕刷新策略保持不变；未解析视频 ID 仍报错。红果五分钟分集缓存仅保存非空且全部解析完成的列表，空结果或部分解析失败不会阻止下一次请求恢复。
 
    > Forward 构建使用专用 Widget HTTP 适配器，共享 URL、查询参数和响应工具，不再带入服务端 HTTP 实现及 `pako`。GET/POST 原样透传宿主选项（包括编码、Base64/zlib 和重定向）；B 站搜索前缀检查在 Widget 完整下载后执行，不依赖 Node 流。所有现有源、OpenCC 简繁转换词典和爱奇艺 Brotli 解压均保留。
-   > 默认 `npm run build-forward-widget` 输出 UTF-8 压缩发布版，保留函数/类名、全局入口、元数据和业务日志；`npm run build-forward-widget:debug` 输出可读且带脱敏回传的 debug 版。两版使用相同依赖裁剪，安装时仍只需对应的单个 `.js` 文件。构建打印最终字节数，并生成旁置 `.js.meta.json`（依赖图及 `finalBytes`，无需安装）；发布版超过 1,000,000 字节或包含外部模块导入时构建失败。此次基准由 1,503,801 字节缩至约 82 万字节，后续以实际构建输出为准。
+   > 默认 `npm run build-forward-widget` 输出 UTF-8 压缩发布版，保留全局入口、元数据和业务日志，但会压缩代码并移除 `console` / `debugger`，不保留函数名和类名；`npm run build-forward-widget:debug` 输出可读且带脱敏回传的 debug 版。两版使用相同依赖裁剪，安装时仍只需对应的单个 `.js` 文件。构建打印最终字节数，并生成旁置 `.js.meta.json`（依赖图及 `finalBytes`，无需安装）；发布版超过 1,000,000 字节或包含外部模块导入时构建失败。此次基准由 1,503,801 字节缩至约 95 万字节（本次构建 946,989 字节），后续以实际构建输出为准。
 
    > 运行结束后，`SUMMARY` 计数下方会分别列出成功源（PASS）、失败源（FAIL）和跳过源（SKIP），各组保持源选择顺序；空组显示“无”，无需回翻并行日志查找结果。
 
    | 验证范围 | 源 |
    | --- | --- |
-   | `full-chain`：Forward 搜索 → 详情 → 分段列表 → 弹幕 | `bilibili`（国王排名）、`hongguo`（持械入宋）、`renren`（瑞克和莫蒂）、`dandan`（葬送的芙莉莲）、`animeko`（葬送的芙莉莲）、`lanerc`（葬送的芙莉莲）、`5dm`（沉默魔女的秘密）、`custom`（庆余年）、`tencent`（子夜归）、`iqiyi`（赴山海）、`imgo`（锦月如歌）、`youku`（黑白局）、`migu`（低智商犯罪）、`sohu`（风生水起）、`leshi`（甄嬛传）、`xigua`（大宋提刑官）、`maiduidui`（寻秦记）、`aiyifan`（子夜归）、`hanjutv`（请回答1988）、`bahamut`（胆大党） |
+   | `full-chain`：Forward 搜索 → 详情 → 分段列表 → 弹幕 | `bilibili`（圣斗士星矢 THE LOST CANVAS 冥王神话，26 集全免）、`hongguo`（持械入宋）、`renren`（瑞克和莫蒂）、`dandan`（葬送的芙莉莲）、`animeko`（葬送的芙莉莲）、`lanerc`（葬送的芙莉莲）、`5dm`（沉默魔女的秘密）、`custom`（庆余年）、`tencent`（子夜归）、`iqiyi`（赴山海）、`imgo`（锦月如歌）、`youku`（黑白局）、`migu`（低智商犯罪）、`sohu`（风生水起）、`leshi`（甄嬛传）、`xigua`（大宋提刑官）、`maiduidui`（寻秦记）、`aiyifan`（子夜归）、`hanjutv`（请回答1988）、`bahamut`（胆大党） |
    | `search`：实际搜索并校验标题命中；不宣称下游弹幕已通过 | `360`、`douban`、`tmdb`（需 `TMDB_API_KEY`） |
    | 按测试策略固定跳过 | `vod`、`other`（保留矩阵条目并显示 `SKIP`，不发送源请求） |
    | 缺配置跳过 | `dandan` 需同时提供 `DANDANPLAY_ACCOUNT` 和 `DANDANPLAY_PASSWORD`；`custom` 需 `CUSTOM_SOURCE_API_URL`；`tmdb` 需 `TMDB_API_KEY`。Bilibili Cookie 非必需，但匿名请求可能被限流 |
    | `unsupported`：跳过，不计入通过 | `local`（Forward 构建明确排除了服务端本地存储）、`other`（无搜索/详情入口且按策略固定跳过） |
 
-   > HTTP 测试桥透传 `encoding`，按显式编码、响应 charset、UTF-8 的顺序解码；`auto` 使用响应 charset。搜狐的 GBK/GB2312 剧集响应在 Swift 原生层解码，不向 JSC 注入 `TextEncoder` 或 `TextDecoder`。`npm run test:rex-jsc` 还会离线验证原生解码、JSONP、显式 Base64 和编码错误处理。
+   > HTTP 测试桥透传 `encoding`，按显式编码、响应 charset、UTF-8 的顺序解码；`auto` 使用响应 charset。搜狐的 GBK/GB2312 剧集响应在 Swift 原生层解码。Forward 的 JavaScriptCore 不提供 `TextEncoder` / `TextDecoder`，bundle 内的 `custom-polyfill` 会为 dan-any Lite 注入 UTF-8 实现，HTTP 响应编码仍由原生桥处理。`npm run test:rex-jsc` 还会离线验证原生解码、JSONP、显式 Base64 和编码错误处理。
 
-   > 联网失败请结合 `--report` 中的请求状态和日志判断：西瓜移动搜索偶发返回 HTTP 500，源内仅对 500/502/503/504 重试一次，并绕过请求内失败响应缓存；持续失败明确记录 HTTP 状态，不再当作正常无结果。埋堆堆搜索可能短时返回 HTTP 200、`msgType:0` 但 `searchResultList:[]`，这表示上游本次返回空结果，不等于签名错误；实测同一出口、同一签名下结果会在完整数据与空列表之间波动，带根路径 `Referer` 时更容易被判为空，因此源内固定使用搜索页 `Referer` 和网页端请求上下文，并对空结果按 600ms、1400ms、3000ms、5000ms、5000ms（约 15s）分级重试，单次请求超时 8s；恢复时日志会标注“空结果重试 N 次后恢复”，连续 6 次仍为空才结束并明确记录。不通过固定 ID、改测试片名或无限重试掩盖。可用 `--sources xigua,maiduidui --report /tmp/rex-two-sources.json` 单独复查；一次 PASS 不保证上游持续可用。
+   > 联网失败请结合 `--report` 中的请求状态和日志判断：西瓜移动搜索偶发返回 HTTP 500，源内仅对 500/502/503/504 重试一次，并绕过请求内失败响应缓存；持续失败明确记录 HTTP 状态，不再当作正常无结果。埋堆堆搜索可能短时返回 HTTP 200、`msgType:0` 但 `searchResultList:[]`，这表示上游本次返回空结果，不等于签名错误；实测同一出口、同一签名下结果会在完整数据（约 55KB）与空列表（117 bytes）之间波动，带根路径 `Referer` 时更容易被判为空，因此源内固定使用搜索页 `Referer` 和 Chrome 浏览器请求上下文，并对空结果按 1000ms、2500ms、5000ms、8000ms（约 16.5s）分级重试，单次请求超时 8s；恢复时日志会标注“空结果重试 N 次后恢复”，连续 5 次仍为空才结束，并记录关键词字数、非 ASCII 字数与响应字节数——关键词字数正常而响应只有 117 bytes 即可判定为上游按出口 IP 的软性降级，不是关键词编码问题。不通过固定 ID、改测试片名或无限重试掩盖。可用 `--sources xigua,maiduidui --report /tmp/rex-two-sources.json` 单独复查；一次 PASS 不保证上游持续可用。
    > HTTP 测试桥默认跟随重定向，`allow_redirects: false` 时保留原始 302 和 `Location`，供 NipaPlay 关联弹幕链接解析；策略按请求隔离。离线 JSC 检查使用本机临时 HTTP 服务验证重定向，不访问外部站点。诊断不采集登录/认证接口的 `upstreamCode`，其他接口仅记录数字或短状态枚举，避免输出登录响应中的长 `code` 数据。
    > 这仍是 macOS JSC + 模拟 Widget 宿主，不是 Rex iOS App；HTTP 桥同步等待原生请求，不校准真实 App 的并发调度、iOS 引擎版本或网络环境。上游返回成功和兼容层断言通过，也不能证明已覆盖所有 Rex 真机故障。
    > 提交 PR 或推送到 main 时会由 `.github/workflows/test.yml` 自动执行 `npm install` + `npm test`（无需任何 secrets，
@@ -624,8 +624,10 @@ API 支持返回 Bilibili 标准 XML 格式的弹幕数据，通过查询参数 
 | DEPLOY_PLATFROM_TOKEN    | 【可选】部署平台token，调用部署服务API需要，配置后可使用UI界面配置服务，不同部署平台获取方式可查看 [部署平台环境变量配置指南](https://github.com/huangxd-/danmu_api/tree/main/danmu_api/ui/README.md#部署平台环境变量配置指南) ，docker部署和本地node部署并不需要配置       |
 | NODE_TLS_REJECT_UNAUTHORIZED      | 【可选】在建立 HTTPS 连接时是否验证服务器的 SSL/TLS 证书，0表示忽略，默认为1       |
 | IP_BLACKLIST    | 【可选】IP 黑名单列表，命中则拒绝请求。支持逗号/分号/换行分隔，支持 `/regex/` 或 `/regex/i` 正则，支持 IPv4/IPv6 CIDR，例如：`192.168.1.10,10.0.0.0/24,2001:db8::/64,/^203\.0\.113\./`       |
-| SSRF_CHECK_MODE | 【可选】SSRF 出站校验模式，默认 `auto`：`auto` 按部署环境自动选择策略（本地/Docker 自建环境默认对 DNS 解析结果放行标准透明代理 FakeIP 网段 `198.18.0.0/15`、`fc00::/18`、`fdfe:dcba:9876::/64` 且跳过 IP 固定，Vercel/Netlify/EdgeOne/Cloudflare/HuggingFace 等云与 Serverless 容器自动收紧为纯严格模式）；`strict` 始终严格校验 DNS（不附带默认 FakeIP 白名单）；`host-only` 保留 URL 与重定向主机校验但跳过 DNS IP 校验（适合自定义透明代理/内网分流 DNS） |
+| SSRF_CHECK_MODE | 【可选】SSRF 出站校验模式，默认 `auto`：`auto` 按部署环境自动选择策略（本地/Docker 自建环境默认对 DNS 解析结果放行标准透明代理 FakeIP 网段 `198.18.0.0/15`、`fc00::/18`、`fdfe:dcba:9876::/64` 且跳过 IP 固定，Vercel/Netlify/EdgeOne/Cloudflare/HuggingFace 等云与 Serverless 容器自动收紧为纯严格模式）；`strict` 始终严格校验 DNS（不附带默认 FakeIP 白名单）；`host-only` 保留 URL 与重定向主机校验但跳过 DNS IP 校验（适合自定义透明代理/内网分流 DNS）。另：设置 `NODE_USE_ENV_PROXY=1`（或 `true`）会读取 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` / `NO_PROXY` 走环境代理，此时目标域名不再做 SSRF DNS 解析与公网 IP 固定校验（由代理解析 DNS），请确保代理本身可信，且不要把服务暴露给不可信调用方 |
 | SSRF_ALLOW_CIDRS | 【可选】SSRF DNS 解析结果额外放行的 IP/CIDR 列表（仅作用于域名 DNS 解析结果，绝不放行 URL 中的 IP 字面量；命中时跳过 IP 固定）。支持逗号/分号/换行分隔，例如：`100.64.0.0/10,198.18.0.0/15,fc00::/18`；填写 `none` 可在 `auto` 模式下关闭默认 FakeIP 放行 |
+
+> `dan-any` 的 Lite 引擎以低内存和低延迟为优先，部分平台格式可能只保留有损/默认字段；Full 引擎可能额外写入 `dan_any` 无损还原元数据或不同的默认字段。`DAN_ANY_MODE=dual` 在后台 Full 升级完成后，同一 URL 的 JSON/XML 等导出结果可能从 Lite 形态切换为 Full 形态，这是双线热升级的预期行为；需要固定产物形态时请显式使用 `lite` 或 `full`。
 
 ```regex
 # EPISODE_TITLE_FILTER 默认值
